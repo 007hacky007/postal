@@ -2,6 +2,11 @@
 
 class IncomingMessagePrototype
 
+  # The attributes which can be provided when creating a message. Anything
+  # else which is given is ignored, attributes often come straight from a
+  # request and must not be able to replace the prototype's internal state.
+  ATTRIBUTES = %w[to from route_id subject plain_body attachments].freeze
+
   attr_accessor :to
   attr_accessor :from
   attr_accessor :route_id
@@ -15,6 +20,8 @@ class IncomingMessagePrototype
     @source_type = source_type
     @attachments = []
     attributes.each do |key, value|
+      next unless ATTRIBUTES.include?(key.to_s)
+
       instance_variable_set("@#{key}", value)
     end
   end

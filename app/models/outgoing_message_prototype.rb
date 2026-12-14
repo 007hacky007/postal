@@ -4,6 +4,11 @@ require "resolv"
 
 class OutgoingMessagePrototype
 
+  # The attributes which can be provided when creating a message. Anything
+  # else which is given is ignored, attributes often come straight from a
+  # request and must not be able to replace the prototype's internal state.
+  ATTRIBUTES = %w[from sender to cc bcc subject reply_to custom_headers plain_body html_body attachments tag bounce].freeze
+
   attr_accessor :from
   attr_accessor :sender
   attr_accessor :to
@@ -27,6 +32,8 @@ class OutgoingMessagePrototype
     @attachments = []
     @message_id = "#{SecureRandom.uuid}@#{Postal::Config.dns.return_path_domain}"
     attributes.each do |key, value|
+      next unless ATTRIBUTES.include?(key.to_s)
+
       instance_variable_set("@#{key}", value)
     end
   end

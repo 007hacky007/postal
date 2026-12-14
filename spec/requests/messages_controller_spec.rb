@@ -11,6 +11,25 @@ RSpec.describe "MessagesController", type: :request do
     post "/login", params: { email_address: user.email_address, password: "passw0rd" }
   end
 
+  describe "POST /org/:org/servers/:server/messages" do
+    let(:domain) { create(:domain, owner: server) }
+
+    it "does not let the raw message be provided" do
+      post "/org/#{organization.permalink}/servers/#{server.permalink}/messages", params: {
+        message: {
+          from: "test@#{domain.name}",
+          to: "test@example.com",
+          subject: "Test Message",
+          plain_body: "A plain body!",
+          raw_message: "From: someone@not-my-domain.example\r\nSubject: Forged\r\n\r\nForged"
+        }
+      }
+      message = server.message_db.messages(order: "id", direction: "desc", limit: 1).first
+      expect(message.headers["from"]).to eq ["test@#{domain.name}"]
+      expect(message.subject).to eq "Test Message"
+    end
+  end
+
   describe "GET /org/:org/servers/:server/messages/:id/html_raw" do
     let(:xss_payload) { %(<script>alert("XSS")</script>) }
     let(:message) do
